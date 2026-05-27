@@ -1,0 +1,161 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Framework_InitAllSettings"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Framework\InitAllSettings.xaml
+    ─────────────────────────────────────────────────────────────
+    Builds the Config dictionary used throughout the process.
+
+    NOTE: GetAsset activity was removed from the ui: XAML namespace
+    in UiPath.System.Activities 24.10.6. All configuration values
+    are currently populated inline below.
+
+    TODO (production): Replace the TODO_REPLACE_* placeholder values
+    with Orchestrator GetAsset activities once the correct activity
+    class name for 24.10.6 is confirmed in Studio, or store the
+    values as robot environment variables / config files.
+
+    Config keys populated:
+      QueueName              – Orchestrator queue name
+      MailboxAddress         – Shared mailbox to monitor
+      ProcessedFolder        – Mailbox folder for processed emails
+      EmailSubjectKeyword    – Subject filter keyword
+      ExchangeServer         – Exchange server hostname
+      SharePointSiteUrl      – SharePoint site URL
+      SharePointListName     – Name of the SP Hiring Request list
+      M365TenantId           – Azure AD tenant ID (for Graph API)
+      M365ClientId           – App registration client ID
+      M365ClientSecret       – App registration client secret
+      NotificationTo         – Summary email recipient(s)
+      NotificationFrom       – Sender address for summary email
+      MaxConsecutiveSysExcpt – Max consecutive system exceptions
+  -->
+
+  <x:Members>
+    <x:Property Name="out_Config"
+                Type="OutArgument(scg:Dictionary(x:String, x:String))" />
+  </x:Members>
+
+  <Sequence DisplayName="Init All Settings">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="scg:Dictionary(x:String, x:String)"
+                Name="localConfig" />
+    </Sequence.Variables>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Init All Settings Started">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;INIT_SETTINGS :: Loading configuration&quot;" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+    <!-- Initialise dictionary -->
+    <Assign x:TypeArguments="scg:Dictionary(x:String, x:String)" DisplayName="Initialise Config Dictionary">
+      <Assign.To>
+        <OutArgument x:TypeArguments="scg:Dictionary(x:String, x:String)">
+          <VisualBasicReference x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="localConfig" />
+        </OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="New Dictionary(Of String, String)()" />
+        </InArgument>
+      </Assign.Value>
+    </Assign>
+
+    <!--
+      Populate all Config values.
+      NOTE: GetAsset (ui:GetAsset) was removed from UiPath.System.Activities 24.10.6.
+      Values that would normally come from Orchestrator Assets are set as
+      TODO_REPLACE_* placeholders. Update these before deploying to production.
+    -->
+    <ui:InvokeCode DisplayName="Populate All Config Values">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="io_Config">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="localConfig" />
+        </InArgument>
+      </ui:InvokeCode.Arguments>
+      <ui:InvokeCode.Code>
+        ' ── Orchestrator queue ──────────────────────────────────
+        io_Config("QueueName")              = "HiringRequestQueue"
+
+        ' ── Mailbox settings ────────────────────────────────────
+        io_Config("MailboxAddress")         = "abc@mirvac.com"
+        io_Config("ProcessedFolder")        = "Processed"
+        io_Config("EmailSubjectKeyword")    = "TEST - Hiring Request Form"
+
+        ' ── Exchange Server ──────────────────────────────────────
+        ' TODO: Replace with Orchestrator asset value
+        io_Config("ExchangeServer")         = "TODO_REPLACE_WITH_EXCHANGE_SERVER"
+
+        ' ── SharePoint ──────────────────────────────────────────
+        io_Config("SharePointSiteUrl")      = "https://mirvac.sharepoint.com/sites/HR"
+        io_Config("SharePointListName")     = "HiringRequestForms"
+
+        ' ── Microsoft 365 / Graph API credentials ────────────────
+        ' Azure AD App Registration with Sites.Read.All permission
+        ' TODO: Replace with Orchestrator asset values
+        io_Config("M365TenantId")           = "TODO_REPLACE_WITH_TENANT_ID"
+        io_Config("M365ClientId")           = "TODO_REPLACE_WITH_CLIENT_ID"
+        io_Config("M365ClientSecret")       = "TODO_REPLACE_WITH_CLIENT_SECRET"
+
+        ' ── Notifications ────────────────────────────────────────
+        io_Config("NotificationTo")         = "hr-operations@mirvac.com"
+        io_Config("NotificationFrom")       = "abc@mirvac.com"
+        io_Config("NotificationSubject")    = "Hiring Request Email Processor – Run Summary"
+
+        ' ── REFramework thresholds ───────────────────────────────
+        io_Config("MaxConsecutiveSysExcpt") = "3"
+        io_Config("MaxRetryNumber")         = "3"
+      </ui:InvokeCode.Code>
+    </ui:InvokeCode>
+
+    <!-- Expose config to caller -->
+    <Assign x:TypeArguments="scg:Dictionary(x:String, x:String)" DisplayName="Return out_Config">
+      <Assign.To>
+        <OutArgument x:TypeArguments="scg:Dictionary(x:String, x:String)">
+          <VisualBasicReference x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="out_Config" />
+        </OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="localConfig" />
+        </InArgument>
+      </Assign.Value>
+    </Assign>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Init All Settings Complete">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;INIT_SETTINGS :: Configuration loaded. Keys: &quot; &amp; localConfig.Count.ToString()" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+  </Sequence>
+</Activity>

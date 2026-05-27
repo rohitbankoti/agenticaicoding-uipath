@@ -1,0 +1,159 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Workflows_MoveEmailToProcessed"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Mail.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Workflows\MoveEmailToProcessed.xaml
+    ─────────────────────────────────────────────────────────────
+    Moves the processed email from Inbox to the "Processed" folder
+    in the shared mailbox.
+
+    Strategy: Re-fetch the email by matching the stored subject
+    (which includes the unique Form ID), then move via Exchange.
+
+    PRODUCTION CONFIGURATION REQUIRED:
+      Replace the InvokeCode block with UiPath Mail Activities:
+        1. GetExchangeMailMessages (filter by subject / Form ID)
+        2. MoveExchangeMailMessage (target = Config("ProcessedFolder"))
+
+      Activity package: UiPath.Mail.Activities ≥ 3.x
+      Auth: Exchange credential from Orchestrator Asset
+            "HRProcessor_ExchangeCredential"
+  -->
+
+  <x:Members>
+    <x:Property Name="in_Config"       Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="in_EmailSubject" Type="InArgument(x:String)" />
+    <x:Property Name="in_FormId"       Type="InArgument(x:String)" />
+  </x:Members>
+
+  <Sequence DisplayName="Move Email to Processed">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:Boolean" Name="MovedSuccessfully" Default="False" />
+    </Sequence.Variables>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Moving Email">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;MOVE_EMAIL :: Moving email for Form ID=&quot; &amp; in_FormId &amp; &quot; to folder '&quot; &amp; in_Config(&quot;ProcessedFolder&quot;) &amp; &quot;'&quot;" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+    <!--
+      ── UiPath Mail Activities approach (recommended in Studio) ──
+      Step 1: Get the specific email by subject filter
+              Activity: GetExchangeMailMessages
+                MailServer    = Config("ExchangeServer")
+                MailFolder    = "Inbox"
+                Filter        = "[Subject] = '" & in_EmailSubject & "'"
+                Account       = Config("MailboxAddress")
+                OnlyUnread    = True (or False if already read)
+                Top           = 1
+                Credentials   = (from Orchestrator asset)
+                out: Messages → emailList (List(Of MailMessage))
+
+      Step 2: If emailList.Count > 0
+              Activity: MoveExchangeMailMessage
+                MailMessage   = emailList(0)
+                MailFolder    = Config("ProcessedFolder")
+      ────────────────────────────────────────────────────────────
+
+      The InvokeCode below provides the same logic as a script
+      placeholder. Replace with the above activities in Studio.
+    -->
+    <ui:InvokeCode DisplayName="Move Email via Exchange (Script Placeholder)">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Cfg">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="in_Config" />
+        </InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_Subject">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="in_EmailSubject" />
+        </InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_FId">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="in_FormId" />
+        </InArgument>
+        <OutArgument x:TypeArguments="x:Boolean" x:Key="out_Moved">
+          <VisualBasicReference x:TypeArguments="x:Boolean" ExpressionText="MovedSuccessfully" />
+        </OutArgument>
+      </ui:InvokeCode.Arguments>
+      <ui:InvokeCode.Code>
+        ' ── REPLACE THIS BLOCK WITH UIPATH MAIL ACTIVITIES ──────────
+        ' In Studio:
+        '   1. Add GetExchangeMailMessages activity
+        '      - Filter: "[Subject] = '" &amp; in_Subject &amp; "'"
+        '      - MailFolder: "Inbox"
+        '      - Account: in_Cfg("MailboxAddress")
+        '      - Top: 1 (only need first match)
+        '      - OnlyUnreadMessages: False (processed items may be read)
+        '   2. If emailList.Count > 0:
+        '      Add MoveExchangeMailMessage activity
+        '      - MailMessage: emailList(0)
+        '      - MailFolder:  in_Cfg("ProcessedFolder")
+        '      - Account:     in_Cfg("MailboxAddress")
+        ' ─────────────────────────────────────────────────────────────
+
+        ' Placeholder confirmation log
+        Console.WriteLine("MOVE_EMAIL :: [Script Placeholder] Would move email with subject '" &amp;
+            in_Subject &amp; "' (Form ID: " &amp; in_FId &amp; ") to folder '" &amp;
+            in_Cfg("ProcessedFolder") &amp; "'")
+        out_Moved = True  ' Set to True once real Move activity confirms success
+      </ui:InvokeCode.Code>
+    </ui:InvokeCode>
+
+    <If DisplayName="If – Moved Successfully?">
+      <If.Condition>
+        <InArgument x:TypeArguments="x:Boolean">
+          <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="MovedSuccessfully" />
+        </InArgument>
+      </If.Condition>
+      <If.Then>
+        <Sequence DisplayName="Then – Log Success">
+          <ui:LogMessage Level="Info" DisplayName="Log – Email Moved">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;MOVE_EMAIL :: Email for Form ID=&quot; &amp; in_FormId &amp; &quot; successfully moved to '&quot; &amp; in_Config(&quot;ProcessedFolder&quot;) &amp; &quot;'&quot;" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Else – Log Warning (email not found)">
+          <ui:LogMessage Level="Warn" DisplayName="Log – Email Not Found to Move">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;MOVE_EMAIL :: No email found in Inbox matching Form ID=&quot; &amp; in_FormId &amp; &quot;. It may have already been moved or deleted.&quot;" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+        </Sequence>
+      </If.Else>
+    </If>
+
+  </Sequence>
+</Activity>

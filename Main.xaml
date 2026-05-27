@@ -1,0 +1,238 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" sap2010:WorkflowViewState.IdRef="ActivityBuilder_1" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Text</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>GlobalConstantsNamespace</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Runtime</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <StateMachine InitialState="{x:Reference __ReferenceID3}" DisplayName="Mirvac Hiring Request – REFramework" sap2010:WorkflowViewState.IdRef="StateMachine_1">
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <State x:Name="__ReferenceID3" DisplayName="Initialization" sap2010:WorkflowViewState.IdRef="State_4">
+      <State.Entry>
+        <Sequence DisplayName="Init Entry" sap2010:WorkflowViewState.IdRef="Sequence_3">
+          <TryCatch DisplayName="Try – Initialize" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+            <TryCatch.Try>
+              <Sequence DisplayName="Try" sap2010:WorkflowViewState.IdRef="Sequence_1">
+                <Assign x:TypeArguments="s:Exception" DisplayName="Reset SystemException" sap2010:WorkflowViewState.IdRef="Assign`1_1" To="[SystemException]" Value="[Nothing]" />
+                <ui:LogMessage DisplayName="Log – INIT Start" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;INIT :: Hiring Request Email Processor – Initialization started&quot;]" />
+                <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Init All Settings" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_1" UnSafe="False" WorkflowFileName="Framework\InitAllSettings.xaml">
+                  <ui:InvokeWorkflowFile.Arguments>
+                    <OutArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="out_Config">[Config]</OutArgument>
+                  </ui:InvokeWorkflowFile.Arguments>
+                </ui:InvokeWorkflowFile>
+                <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Workflows – Get and Queue Emails" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_2" UnSafe="False" WorkflowFileName="Workflows\GetAndQueueEmails.xaml">
+                  <ui:InvokeWorkflowFile.Arguments>
+                    <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">[Config]</InArgument>
+                    <OutArgument x:TypeArguments="sd:DataTable" x:Key="out_ErrorDataTable">[ErrorDataTable]</OutArgument>
+                  </ui:InvokeWorkflowFile.Arguments>
+                </ui:InvokeWorkflowFile>
+                <Assign x:TypeArguments="x:Int32" DisplayName="Reset ConsecutiveSystemExceptions" sap2010:WorkflowViewState.IdRef="Assign`1_2" To="[ConsecutiveSystemExceptions]" Value="[0]" />
+                <ui:LogMessage DisplayName="Log – INIT Complete" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;INIT :: Initialization completed successfully&quot;]" />
+              </Sequence>
+            </TryCatch.Try>
+            <TryCatch.Catches>
+              <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+                <ActivityAction x:TypeArguments="s:Exception">
+                  <ActivityAction.Argument>
+                    <DelegateInArgument x:TypeArguments="s:Exception" Name="initException" />
+                  </ActivityAction.Argument>
+                  <Sequence DisplayName="Catch – Init Exception" sap2010:WorkflowViewState.IdRef="Sequence_2">
+                    <ui:LogMessage DisplayName="Log – INIT Error" sap2010:WorkflowViewState.IdRef="LogMessage_3" Level="Error" Message="[&quot;INIT :: Initialization failed: &quot; &amp; initException.Message]" />
+                    <Assign x:TypeArguments="s:Exception" DisplayName="Capture SystemException" sap2010:WorkflowViewState.IdRef="Assign`1_3" To="[SystemException]" Value="[initException]" />
+                    <Assign x:TypeArguments="x:Int32" DisplayName="Increment RetryNumber" sap2010:WorkflowViewState.IdRef="Assign`1_4" To="[RetryNumber]" Value="[RetryNumber + 1]" />
+                  </Sequence>
+                </ActivityAction>
+              </Catch>
+            </TryCatch.Catches>
+          </TryCatch>
+        </Sequence>
+      </State.Entry>
+      <State.Transitions>
+        <Transition DisplayName="Init Failed – Go to End Process" sap2010:WorkflowViewState.IdRef="Transition_1" Condition="[SystemException IsNot Nothing]">
+          <Transition.To>
+            <State x:Name="__ReferenceID1" DisplayName="End Process" sap2010:WorkflowViewState.IdRef="State_1" IsFinal="True">
+              <State.Entry>
+                <Sequence DisplayName="End Process Entry" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                  <ui:LogMessage DisplayName="Log – END Process Starting" sap2010:WorkflowViewState.IdRef="LogMessage_4" Level="Info" Message="[&quot;END :: Process ending. Processed: &quot; &amp; TotalProcessed.ToString() &amp; &quot; | Errors: &quot; &amp; HasErrors.ToString()]" />
+                  <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Close All Applications" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_3" UnSafe="False" WorkflowFileName="Framework\CloseAllApplications.xaml">
+                    <ui:InvokeWorkflowFile.Arguments>
+                      <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">[Config]</InArgument>
+                    </ui:InvokeWorkflowFile.Arguments>
+                  </ui:InvokeWorkflowFile>
+                  <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Workflows – Send Summary Email" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_4" UnSafe="False" WorkflowFileName="Workflows\SendSummaryEmail.xaml">
+                    <ui:InvokeWorkflowFile.Arguments>
+                      <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">[Config]</InArgument>
+                      <InArgument x:TypeArguments="x:Boolean" x:Key="in_HasErrors">[HasErrors]</InArgument>
+                      <InArgument x:TypeArguments="sd:DataTable" x:Key="in_ErrorDataTable">[ErrorDataTable]</InArgument>
+                      <InArgument x:TypeArguments="x:Int32" x:Key="in_TotalProcessed">[TotalProcessed]</InArgument>
+                    </ui:InvokeWorkflowFile.Arguments>
+                  </ui:InvokeWorkflowFile>
+                  <ui:LogMessage DisplayName="Log – END Process Complete" sap2010:WorkflowViewState.IdRef="LogMessage_5" Level="Info" Message="[&quot;END :: Mirvac Hiring Request Email Processor completed.&quot;]" />
+                </Sequence>
+              </State.Entry>
+            </State>
+          </Transition.To>
+        </Transition>
+        <Transition DisplayName="Init Success – Get Transaction Data" sap2010:WorkflowViewState.IdRef="Transition_5" Condition="[SystemException Is Nothing]">
+          <Transition.To>
+            <State x:Name="__ReferenceID0" DisplayName="Get Transaction Data" sap2010:WorkflowViewState.IdRef="State_3">
+              <State.Entry>
+                <Sequence DisplayName="Get Transaction Data Entry" sap2010:WorkflowViewState.IdRef="Sequence_7">
+                  <Assign x:TypeArguments="ui:QueueItem" DisplayName="Reset TransactionItem" sap2010:WorkflowViewState.IdRef="Assign`1_5" To="[TransactionItem]" Value="[Nothing]" />
+                  <Assign x:TypeArguments="s:Exception" DisplayName="Reset SystemException" sap2010:WorkflowViewState.IdRef="Assign`1_6" To="[SystemException]" Value="[Nothing]" />
+                  <Assign x:TypeArguments="s:Exception" DisplayName="Reset BusinessException" sap2010:WorkflowViewState.IdRef="Assign`1_7" To="[BusinessException]" Value="[Nothing]" />
+                  <TryCatch DisplayName="Try – Get Transaction Item" sap2010:WorkflowViewState.IdRef="TryCatch_2">
+                    <TryCatch.Try>
+                      <Sequence DisplayName="Try" sap2010:WorkflowViewState.IdRef="Sequence_5">
+                        <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Get Transaction Data" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_5" UnSafe="False" WorkflowFileName="Framework\GetTransactionData.xaml">
+                          <ui:InvokeWorkflowFile.Arguments>
+                            <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">[Config]</InArgument>
+                            <OutArgument x:TypeArguments="ui:QueueItem" x:Key="out_TransactionItem">[TransactionItem]</OutArgument>
+                          </ui:InvokeWorkflowFile.Arguments>
+                        </ui:InvokeWorkflowFile>
+                      </Sequence>
+                    </TryCatch.Try>
+                    <TryCatch.Catches>
+                      <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_2">
+                        <ActivityAction x:TypeArguments="s:Exception">
+                          <ActivityAction.Argument>
+                            <DelegateInArgument x:TypeArguments="s:Exception" Name="gtdException" />
+                          </ActivityAction.Argument>
+                          <Sequence DisplayName="Catch – GetTransactionData Exception" sap2010:WorkflowViewState.IdRef="Sequence_6">
+                            <ui:LogMessage DisplayName="Log – GetTransactionData Error" sap2010:WorkflowViewState.IdRef="LogMessage_6" Level="Error" Message="[&quot;GET_TRANSACTION :: Error retrieving transaction item: &quot; &amp; gtdException.Message]" />
+                            <Assign x:TypeArguments="s:Exception" DisplayName="Capture SystemException" sap2010:WorkflowViewState.IdRef="Assign`1_8" To="[SystemException]" Value="[gtdException]" />
+                          </Sequence>
+                        </ActivityAction>
+                      </Catch>
+                    </TryCatch.Catches>
+                  </TryCatch>
+                </Sequence>
+              </State.Entry>
+              <State.Transitions>
+                <Transition DisplayName="Item Found – Process Transaction" sap2010:WorkflowViewState.IdRef="Transition_3" Condition="[TransactionItem IsNot Nothing]">
+                  <Transition.To>
+                    <State x:Name="__ReferenceID2" DisplayName="Process Transaction" sap2010:WorkflowViewState.IdRef="State_2">
+                      <State.Entry>
+                        <Sequence DisplayName="Process Transaction Entry" sap2010:WorkflowViewState.IdRef="Sequence_12">
+                          <TryCatch DisplayName="Try – Process Transaction" sap2010:WorkflowViewState.IdRef="TryCatch_3">
+                            <TryCatch.Try>
+                              <Sequence DisplayName="Try" sap2010:WorkflowViewState.IdRef="Sequence_10">
+                                <ui:LogMessage DisplayName="Log – Processing Item" sap2010:WorkflowViewState.IdRef="LogMessage_7" Level="Info" Message="[&quot;PROCESS :: Processing Form ID: &quot; &amp; If(TransactionItem IsNot Nothing, TransactionItem.Reference, &quot;(unknown)&quot;)]" />
+                                <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Process" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_6" UnSafe="False" WorkflowFileName="Framework\Process.xaml">
+                                  <ui:InvokeWorkflowFile.Arguments>
+                                    <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">[Config]</InArgument>
+                                    <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_TransactionItem">[TransactionItem]</InArgument>
+                                    <OutArgument x:TypeArguments="s:Exception" x:Key="out_BusinessException">[BusinessException]</OutArgument>
+                                  </ui:InvokeWorkflowFile.Arguments>
+                                </ui:InvokeWorkflowFile>
+                                <If Condition="[BusinessException IsNot Nothing]" DisplayName="If – Business Exception?" sap2010:WorkflowViewState.IdRef="If_1">
+                                  <If.Then>
+                                    <Sequence DisplayName="Then – Set Business Failed" sap2010:WorkflowViewState.IdRef="Sequence_8">
+                                      <ui:LogMessage DisplayName="Log – Business Exception" sap2010:WorkflowViewState.IdRef="LogMessage_8" Level="Warn" Message="[&quot;PROCESS :: Business exception for Form ID &quot; &amp; TransactionItem.Reference &amp; &quot;: &quot; &amp; BusinessException.Message]" />
+                                      <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Set Transaction Status (Business)" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_7" UnSafe="False" WorkflowFileName="Framework\SetTransactionStatus.xaml">
+                                        <ui:InvokeWorkflowFile.Arguments>
+                                          <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_TransactionItem">[TransactionItem]</InArgument>
+                                          <InArgument x:TypeArguments="s:Exception" x:Key="in_SystemException">[Nothing]</InArgument>
+                                          <InArgument x:TypeArguments="s:Exception" x:Key="in_BusinessException">[BusinessException]</InArgument>
+                                          <InArgument x:TypeArguments="sd:DataTable" x:Key="in_ErrorDataTable">[ErrorDataTable]</InArgument>
+                                        </ui:InvokeWorkflowFile.Arguments>
+                                      </ui:InvokeWorkflowFile>
+                                      <Assign x:TypeArguments="x:Boolean" DisplayName="Set HasErrors = True" sap2010:WorkflowViewState.IdRef="Assign`1_9" To="[HasErrors]" Value="[True]" />
+                                    </Sequence>
+                                  </If.Then>
+                                  <If.Else>
+                                    <Sequence DisplayName="Else – Set Successful" sap2010:WorkflowViewState.IdRef="Sequence_9">
+                                      <ui:LogMessage DisplayName="Log – Transaction Success" sap2010:WorkflowViewState.IdRef="LogMessage_9" Level="Info" Message="[&quot;PROCESS :: Successfully processed Form ID: &quot; &amp; TransactionItem.Reference]" />
+                                      <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Set Transaction Status (Success)" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_8" UnSafe="False" WorkflowFileName="Framework\SetTransactionStatus.xaml">
+                                        <ui:InvokeWorkflowFile.Arguments>
+                                          <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_TransactionItem">[TransactionItem]</InArgument>
+                                          <InArgument x:TypeArguments="s:Exception" x:Key="in_SystemException">[Nothing]</InArgument>
+                                          <InArgument x:TypeArguments="s:Exception" x:Key="in_BusinessException">[Nothing]</InArgument>
+                                          <InArgument x:TypeArguments="sd:DataTable" x:Key="in_ErrorDataTable">[ErrorDataTable]</InArgument>
+                                        </ui:InvokeWorkflowFile.Arguments>
+                                      </ui:InvokeWorkflowFile>
+                                      <Assign x:TypeArguments="x:Int32" DisplayName="Increment TotalProcessed" sap2010:WorkflowViewState.IdRef="Assign`1_10" To="[TotalProcessed]" Value="[TotalProcessed + 1]" />
+                                    </Sequence>
+                                  </If.Else>
+                                </If>
+                              </Sequence>
+                            </TryCatch.Try>
+                            <TryCatch.Catches>
+                              <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_3">
+                                <ActivityAction x:TypeArguments="s:Exception">
+                                  <ActivityAction.Argument>
+                                    <DelegateInArgument x:TypeArguments="s:Exception" Name="sysEx" />
+                                  </ActivityAction.Argument>
+                                  <Sequence DisplayName="Catch – System Exception" sap2010:WorkflowViewState.IdRef="Sequence_11">
+                                    <ui:LogMessage DisplayName="Log – System Exception" sap2010:WorkflowViewState.IdRef="LogMessage_10" Level="Error" Message="[&quot;PROCESS :: System exception for Form ID &quot; &amp; If(TransactionItem IsNot Nothing, TransactionItem.Reference, &quot;(unknown)&quot;) &amp; &quot; | &quot; &amp; sysEx.GetType().Name &amp; &quot;: &quot; &amp; sysEx.Message]" />
+                                    <Assign x:TypeArguments="s:Exception" DisplayName="Capture SystemException" sap2010:WorkflowViewState.IdRef="Assign`1_11" To="[SystemException]" Value="[sysEx]" />
+                                    <ui:InvokeWorkflowFile ArgumentsVariable="{x:Null}" ContinueOnError="{x:Null}" DisplayName="Framework – Set Transaction Status (AppFail)" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_9" UnSafe="False" WorkflowFileName="Framework\SetTransactionStatus.xaml">
+                                      <ui:InvokeWorkflowFile.Arguments>
+                                        <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_TransactionItem">[TransactionItem]</InArgument>
+                                        <InArgument x:TypeArguments="s:Exception" x:Key="in_SystemException">[sysEx]</InArgument>
+                                        <InArgument x:TypeArguments="s:Exception" x:Key="in_BusinessException">[Nothing]</InArgument>
+                                        <InArgument x:TypeArguments="sd:DataTable" x:Key="in_ErrorDataTable">[ErrorDataTable]</InArgument>
+                                      </ui:InvokeWorkflowFile.Arguments>
+                                    </ui:InvokeWorkflowFile>
+                                    <Assign x:TypeArguments="x:Boolean" DisplayName="Set HasErrors = True" sap2010:WorkflowViewState.IdRef="Assign`1_12" To="[HasErrors]" Value="[True]" />
+                                    <Assign x:TypeArguments="x:Int32" DisplayName="Increment ConsecutiveSystemExceptions" sap2010:WorkflowViewState.IdRef="Assign`1_13" To="[ConsecutiveSystemExceptions]" Value="[ConsecutiveSystemExceptions + 1]" />
+                                  </Sequence>
+                                </ActivityAction>
+                              </Catch>
+                            </TryCatch.Catches>
+                          </TryCatch>
+                        </Sequence>
+                      </State.Entry>
+                      <State.Transitions>
+                        <Transition DisplayName="Continue – Get Next Transaction" sap2010:WorkflowViewState.IdRef="Transition_2" To="{x:Reference __ReferenceID0}" Condition="[True]" />
+                      </State.Transitions>
+                    </State>
+                  </Transition.To>
+                </Transition>
+                <Transition DisplayName="No More Items / Error – End Process" sap2010:WorkflowViewState.IdRef="Transition_4" To="{x:Reference __ReferenceID1}" Condition="[TransactionItem Is Nothing]" />
+              </State.Transitions>
+            </State>
+          </Transition.To>
+        </Transition>
+      </State.Transitions>
+    </State>
+    <x:Reference>__ReferenceID0</x:Reference>
+    <x:Reference>__ReferenceID2</x:Reference>
+    <x:Reference>__ReferenceID1</x:Reference>
+    <StateMachine.Variables>
+      <Variable x:TypeArguments="scg:Dictionary(x:String, x:String)" Name="Config" />
+      <Variable x:TypeArguments="ui:QueueItem" Name="TransactionItem" />
+      <Variable x:TypeArguments="s:Exception" Name="SystemException" />
+      <Variable x:TypeArguments="s:Exception" Name="BusinessException" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="ConsecutiveSystemExceptions" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="RetryNumber" />
+      <Variable x:TypeArguments="sd:DataTable" Name="ErrorDataTable" />
+      <Variable x:TypeArguments="x:Boolean" Default="False" Name="HasErrors" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="TotalProcessed" />
+    </StateMachine.Variables>
+  </StateMachine>
+</Activity>

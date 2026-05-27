@@ -1,0 +1,178 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Framework_SetTransactionStatus"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib"
+  xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common"
+  xmlns:uip="clr-namespace:UiPath.Core;assembly=UiPath.System.Activities">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Framework\SetTransactionStatus.xaml
+    ─────────────────────────────────────────────────────────────
+    Marks the Orchestrator queue item Successful, Business-Failed,
+    or Application-Failed, and appends an error row to the shared
+    ErrorDataTable when appropriate.
+
+    Decision logic:
+      in_SystemException   IsNot Nothing → Application Failed
+        (eligible for Orchestrator auto-retry per queue settings)
+      in_BusinessException IsNot Nothing → Business Failed
+        (permanent; no auto-retry)
+      Both Nothing                       → Successful
+  -->
+
+  <x:Members>
+    <x:Property Name="in_TransactionItem"
+                Type="InArgument(ui:QueueItem)" />
+    <x:Property Name="in_SystemException"
+                Type="InArgument(s:Exception)" />
+    <x:Property Name="in_BusinessException"
+                Type="InArgument(s:Exception)" />
+    <!-- ErrorDataTable is shared across transactions -->
+    <x:Property Name="in_ErrorDataTable"
+                Type="InArgument(sd:DataTable)" />
+  </x:Members>
+
+  <Sequence DisplayName="Set Transaction Status">
+
+    <!-- ── Application (system) failure ── -->
+    <If DisplayName="If – System Exception?">
+      <If.Condition>
+        <InArgument x:TypeArguments="x:Boolean">
+          <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="in_SystemException IsNot Nothing" />
+        </InArgument>
+      </If.Condition>
+      <If.Then>
+        <Sequence DisplayName="Then – Application Failed">
+          <ui:SetTransactionStatus DisplayName="Set Status – Application Failed"
+                                   TransactionItem="[in_TransactionItem]"
+                                   Status="Failed"
+                                   ErrorType="Application"
+                                   Reason="[in_SystemException.GetType().Name &amp; &quot;: &quot; &amp; in_SystemException.Message]"
+                                   Details="[in_SystemException.ToString()]" />
+          <ui:LogMessage Level="Error" DisplayName="Log – Application Failed">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;SET_STATUS :: Form ID &quot; &amp; If(in_TransactionItem IsNot Nothing, in_TransactionItem.Reference, &quot;unknown&quot;) &amp; &quot; → Application Failed: &quot; &amp; in_SystemException.Message" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+          <!-- Append error row to shared DataTable -->
+          <ui:InvokeCode DisplayName="Add Application Error Row">
+            <ui:InvokeCode.Arguments>
+              <InArgument x:TypeArguments="sd:DataTable" x:Key="in_Dt">
+                <VisualBasicValue x:TypeArguments="sd:DataTable" ExpressionText="in_ErrorDataTable" />
+              </InArgument>
+              <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_Item">
+                <VisualBasicValue x:TypeArguments="ui:QueueItem" ExpressionText="in_TransactionItem" />
+              </InArgument>
+              <InArgument x:TypeArguments="s:Exception" x:Key="in_Ex">
+                <VisualBasicValue x:TypeArguments="s:Exception" ExpressionText="in_SystemException" />
+              </InArgument>
+            </ui:InvokeCode.Arguments>
+            <ui:InvokeCode.Code>
+              If in_Dt IsNot Nothing Then
+                Dim row As DataRow = in_Dt.NewRow()
+                row("FormId")    = If(in_Item IsNot Nothing, in_Item.Reference, "Unknown")
+                row("ErrorType") = "Application Error"
+                row("ErrorMsg")  = in_Ex.GetType().Name &amp; ": " &amp; in_Ex.Message
+                row("Timestamp") = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                in_Dt.Rows.Add(row)
+              End If
+            </ui:InvokeCode.Code>
+          </ui:InvokeCode>
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Else – Check Business / Success">
+          <If DisplayName="If – Business Exception?">
+            <If.Condition>
+              <InArgument x:TypeArguments="x:Boolean">
+                <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="in_BusinessException IsNot Nothing" />
+              </InArgument>
+            </If.Condition>
+            <If.Then>
+              <Sequence DisplayName="Then – Business Failed">
+                <ui:SetTransactionStatus DisplayName="Set Status – Business Failed"
+                                         TransactionItem="[in_TransactionItem]"
+                                         Status="Failed"
+                                         ErrorType="Business"
+                                         Reason="[in_BusinessException.Message]"
+                                         Details="[in_BusinessException.ToString()]" />
+                <ui:LogMessage Level="Warn" DisplayName="Log – Business Failed">
+                  <ui:LogMessage.Message>
+                    <InArgument x:TypeArguments="x:Object">
+                      <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;SET_STATUS :: Form ID &quot; &amp; If(in_TransactionItem IsNot Nothing, in_TransactionItem.Reference, &quot;unknown&quot;) &amp; &quot; → Business Failed: &quot; &amp; in_BusinessException.Message" />
+                    </InArgument>
+                  </ui:LogMessage.Message>
+                </ui:LogMessage>
+                <!-- Append business error row -->
+                <ui:InvokeCode DisplayName="Add Business Error Row">
+                  <ui:InvokeCode.Arguments>
+                    <InArgument x:TypeArguments="sd:DataTable" x:Key="in_Dt">
+                      <VisualBasicValue x:TypeArguments="sd:DataTable" ExpressionText="in_ErrorDataTable" />
+                    </InArgument>
+                    <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_Item">
+                      <VisualBasicValue x:TypeArguments="ui:QueueItem" ExpressionText="in_TransactionItem" />
+                    </InArgument>
+                    <InArgument x:TypeArguments="s:Exception" x:Key="in_BEx">
+                      <VisualBasicValue x:TypeArguments="s:Exception" ExpressionText="in_BusinessException" />
+                    </InArgument>
+                  </ui:InvokeCode.Arguments>
+                  <ui:InvokeCode.Code>
+                    If in_Dt IsNot Nothing Then
+                      Dim row As DataRow = in_Dt.NewRow()
+                      row("FormId")    = If(in_Item IsNot Nothing, in_Item.Reference, "Unknown")
+                      row("ErrorType") = "Business Rule Exception"
+                      row("ErrorMsg")  = in_BEx.Message
+                      row("Timestamp") = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                      in_Dt.Rows.Add(row)
+                    End If
+                  </ui:InvokeCode.Code>
+                </ui:InvokeCode>
+              </Sequence>
+            </If.Then>
+            <If.Else>
+              <Sequence DisplayName="Else – Successful">
+                <ui:SetTransactionStatus DisplayName="Set Status – Successful"
+                                         TransactionItem="[in_TransactionItem]"
+                                         Status="Successful" />
+                <ui:LogMessage Level="Info" DisplayName="Log – Transaction Successful">
+                  <ui:LogMessage.Message>
+                    <InArgument x:TypeArguments="x:Object">
+                      <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;SET_STATUS :: Form ID &quot; &amp; If(in_TransactionItem IsNot Nothing, in_TransactionItem.Reference, &quot;unknown&quot;) &amp; &quot; → Successful&quot;" />
+                    </InArgument>
+                  </ui:LogMessage.Message>
+                </ui:LogMessage>
+              </Sequence>
+            </If.Else>
+          </If>
+        </Sequence>
+      </If.Else>
+    </If>
+
+  </Sequence>
+</Activity>

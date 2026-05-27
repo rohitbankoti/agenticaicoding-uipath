@@ -1,0 +1,255 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Workflows_SendSummaryEmail"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib"
+  xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Net</x:String>
+      <x:String>System.Text</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Net.Primitives</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Mail.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Workflows\SendSummaryEmail.xaml
+    ─────────────────────────────────────────────────────────────
+    Sends a summary email at the end of every process run.
+
+    Two scenarios:
+      A. No errors:  Success email with total processed count.
+      B. Errors:     Error email with HTML table listing each
+                     failed Form ID, error type, and message.
+
+    Recipients defined in Config("NotificationTo").
+    Sender        defined in Config("NotificationFrom").
+
+    PRODUCTION: Replace InvokeCode send block with UiPath activity:
+      SendExchangeMail  (UiPath.Mail.Activities)
+        To      = Config("NotificationTo")
+        From    = Config("NotificationFrom")
+        Subject = emailSubject
+        Body    = htmlBody
+        IsBodyHtml = True
+        MailServer = Config("ExchangeServer")
+        Credentials = (Orchestrator asset)
+  -->
+
+  <x:Members>
+    <x:Property Name="in_Config"         Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="in_HasErrors"      Type="InArgument(x:Boolean)" />
+    <x:Property Name="in_ErrorDataTable" Type="InArgument(sd:DataTable)" />
+    <x:Property Name="in_TotalProcessed" Type="InArgument(x:Int32)" />
+  </x:Members>
+
+  <Sequence DisplayName="Send Summary Email">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="EmailSubject" />
+      <Variable x:TypeArguments="x:String" Name="HtmlBody" />
+    </Sequence.Variables>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Preparing Summary Email">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;SUMMARY_EMAIL :: Preparing summary email. HasErrors=&quot; &amp; in_HasErrors.ToString() &amp; &quot; | TotalProcessed=&quot; &amp; in_TotalProcessed.ToString()" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+    <!-- Build HTML body depending on whether errors occurred -->
+    <If DisplayName="If – Has Errors?">
+      <If.Condition>
+        <InArgument x:TypeArguments="x:Boolean">
+          <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="in_HasErrors" />
+        </InArgument>
+      </If.Condition>
+
+      <!-- ── ERROR summary email ── -->
+      <If.Then>
+        <Sequence DisplayName="Then – Build Error Summary HTML">
+          <ui:InvokeCode DisplayName="Build Error HTML Table">
+            <ui:InvokeCode.Arguments>
+              <InArgument x:TypeArguments="sd:DataTable" x:Key="in_Dt">
+                <VisualBasicValue x:TypeArguments="sd:DataTable" ExpressionText="in_ErrorDataTable" />
+              </InArgument>
+              <InArgument x:TypeArguments="x:Int32" x:Key="in_Total">
+                <VisualBasicValue x:TypeArguments="x:Int32" ExpressionText="in_TotalProcessed" />
+              </InArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="out_Subject">
+                <VisualBasicReference x:TypeArguments="x:String" ExpressionText="EmailSubject" />
+              </OutArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="out_Html">
+                <VisualBasicReference x:TypeArguments="x:String" ExpressionText="HtmlBody" />
+              </OutArgument>
+            </ui:InvokeCode.Arguments>
+            <ui:InvokeCode.Code>
+              out_Subject = "⚠ ACTION REQUIRED – Hiring Request Email Processor Run Summary (" &amp;
+                            DateTime.Now.ToString("dd-MMM-yyyy HH:mm") &amp; ")"
+
+              Dim errorCount As Integer = If(in_Dt IsNot Nothing, in_Dt.Rows.Count, 0)
+
+              Dim sb As New System.Text.StringBuilder()
+              sb.AppendLine("&lt;html&gt;&lt;head&gt;")
+              sb.AppendLine("&lt;style&gt;")
+              sb.AppendLine("  body { font-family: Arial, sans-serif; font-size: 14px; color: #333; }")
+              sb.AppendLine("  h2   { color: #c0392b; }")
+              sb.AppendLine("  h3   { color: #2c3e50; }")
+              sb.AppendLine("  table { border-collapse: collapse; width: 100%; margin-top: 10px; }")
+              sb.AppendLine("  th { background-color: #2c3e50; color: white; padding: 8px 12px; text-align: left; }")
+              sb.AppendLine("  td { padding: 8px 12px; border-bottom: 1px solid #ddd; }")
+              sb.AppendLine("  tr:nth-child(even) { background-color: #f2f2f2; }")
+              sb.AppendLine("  .summary { background-color: #fef9e7; padding: 10px 16px; border-left: 4px solid #f39c12; margin-bottom: 20px; }")
+              sb.AppendLine("&lt;/style&gt;")
+              sb.AppendLine("&lt;/head&gt;&lt;body&gt;")
+              sb.AppendLine("&lt;h2&gt;⚠ Hiring Request Email Processor – Errors Detected&lt;/h2&gt;")
+              sb.AppendLine("&lt;div class='summary'&gt;")
+              sb.AppendLine("  &lt;strong&gt;Run Date:&lt;/strong&gt; " &amp; DateTime.Now.ToString("dd MMM yyyy HH:mm:ss") &amp; "&lt;br/&gt;")
+              sb.AppendLine("  &lt;strong&gt;Total Successfully Processed:&lt;/strong&gt; " &amp; in_Total.ToString() &amp; "&lt;br/&gt;")
+              sb.AppendLine("  &lt;strong&gt;Total Errors:&lt;/strong&gt; " &amp; errorCount.ToString())
+              sb.AppendLine("&lt;/div&gt;")
+              sb.AppendLine("&lt;h3&gt;Error Details&lt;/h3&gt;")
+              sb.AppendLine("&lt;table&gt;")
+              sb.AppendLine("  &lt;tr&gt;")
+              sb.AppendLine("    &lt;th&gt;Form ID&lt;/th&gt;")
+              sb.AppendLine("    &lt;th&gt;Error Type&lt;/th&gt;")
+              sb.AppendLine("    &lt;th&gt;Error Message&lt;/th&gt;")
+              sb.AppendLine("    &lt;th&gt;Timestamp&lt;/th&gt;")
+              sb.AppendLine("  &lt;/tr&gt;")
+
+              If in_Dt IsNot Nothing Then
+                For Each row As DataRow In in_Dt.Rows
+                  sb.AppendLine("  &lt;tr&gt;")
+                  sb.AppendLine("    &lt;td&gt;" &amp; System.Net.WebUtility.HtmlEncode(If(row("FormId") IsNot DBNull.Value, row("FormId").ToString(), "-")) &amp; "&lt;/td&gt;")
+                  sb.AppendLine("    &lt;td&gt;" &amp; System.Net.WebUtility.HtmlEncode(If(row("ErrorType") IsNot DBNull.Value, row("ErrorType").ToString(), "-")) &amp; "&lt;/td&gt;")
+                  sb.AppendLine("    &lt;td&gt;" &amp; System.Net.WebUtility.HtmlEncode(If(row("ErrorMsg") IsNot DBNull.Value, row("ErrorMsg").ToString(), "-")) &amp; "&lt;/td&gt;")
+                  sb.AppendLine("    &lt;td&gt;" &amp; System.Net.WebUtility.HtmlEncode(If(row("Timestamp") IsNot DBNull.Value, row("Timestamp").ToString(), "-")) &amp; "&lt;/td&gt;")
+                  sb.AppendLine("  &lt;/tr&gt;")
+                Next
+              End If
+
+              sb.AppendLine("&lt;/table&gt;")
+              sb.AppendLine("&lt;br/&gt;&lt;p&gt;Please review the errors above and take corrective action.&lt;/p&gt;")
+              sb.AppendLine("&lt;p&gt;&lt;em&gt;This is an automated notification from the Mirvac Hiring Request Email Processor.&lt;/em&gt;&lt;/p&gt;")
+              sb.AppendLine("&lt;/body&gt;&lt;/html&gt;")
+
+              out_Html = sb.ToString()
+            </ui:InvokeCode.Code>
+          </ui:InvokeCode>
+        </Sequence>
+      </If.Then>
+
+      <!-- ── SUCCESS summary email ── -->
+      <If.Else>
+        <Sequence DisplayName="Else – Build Success HTML">
+          <ui:InvokeCode DisplayName="Build Success HTML">
+            <ui:InvokeCode.Arguments>
+              <InArgument x:TypeArguments="x:Int32" x:Key="in_Total">
+                <VisualBasicValue x:TypeArguments="x:Int32" ExpressionText="in_TotalProcessed" />
+              </InArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="out_Subject">
+                <VisualBasicReference x:TypeArguments="x:String" ExpressionText="EmailSubject" />
+              </OutArgument>
+              <OutArgument x:TypeArguments="x:String" x:Key="out_Html">
+                <VisualBasicReference x:TypeArguments="x:String" ExpressionText="HtmlBody" />
+              </OutArgument>
+            </ui:InvokeCode.Arguments>
+            <ui:InvokeCode.Code>
+              out_Subject = "✅ Hiring Request Email Processor – Successful Run (" &amp;
+                            DateTime.Now.ToString("dd-MMM-yyyy HH:mm") &amp; ")"
+
+              Dim sb As New System.Text.StringBuilder()
+              sb.AppendLine("&lt;html&gt;&lt;head&gt;")
+              sb.AppendLine("&lt;style&gt;")
+              sb.AppendLine("  body { font-family: Arial, sans-serif; font-size: 14px; color: #333; }")
+              sb.AppendLine("  h2   { color: #27ae60; }")
+              sb.AppendLine("  .summary { background-color: #eafaf1; padding: 10px 16px; border-left: 4px solid #27ae60; margin-bottom: 20px; }")
+              sb.AppendLine("&lt;/style&gt;")
+              sb.AppendLine("&lt;/head&gt;&lt;body&gt;")
+              sb.AppendLine("&lt;h2&gt;✅ Hiring Request Email Processor – Run Completed Successfully&lt;/h2&gt;")
+              sb.AppendLine("&lt;div class='summary'&gt;")
+              sb.AppendLine("  &lt;strong&gt;Run Date:&lt;/strong&gt; " &amp; DateTime.Now.ToString("dd MMM yyyy HH:mm:ss") &amp; "&lt;br/&gt;")
+              sb.AppendLine("  &lt;strong&gt;Emails Processed:&lt;/strong&gt; " &amp; in_Total.ToString() &amp; "&lt;br/&gt;")
+              sb.AppendLine("  &lt;strong&gt;Errors:&lt;/strong&gt; None")
+              sb.AppendLine("&lt;/div&gt;")
+              sb.AppendLine("&lt;p&gt;All Hiring Request emails have been processed and moved to the Processed folder.&lt;/p&gt;")
+              sb.AppendLine("&lt;p&gt;&lt;em&gt;This is an automated notification from the Mirvac Hiring Request Email Processor.&lt;/em&gt;&lt;/p&gt;")
+              sb.AppendLine("&lt;/body&gt;&lt;/html&gt;")
+              out_Html = sb.ToString()
+            </ui:InvokeCode.Code>
+          </ui:InvokeCode>
+        </Sequence>
+      </If.Else>
+    </If>
+
+    <!-- ── Send the email ── -->
+    <!--
+      PRODUCTION: Replace InvokeCode below with:
+        SendExchangeMail activity (UiPath.Mail.Activities)
+          To          = in_Config("NotificationTo")
+          From        = in_Config("NotificationFrom")
+          Subject     = EmailSubject
+          Body        = HtmlBody
+          IsBodyHtml  = True
+          MailServer  = in_Config("ExchangeServer")
+          Credentials = (Orchestrator asset "HRProcessor_ExchangeCredential")
+    -->
+    <ui:InvokeCode DisplayName="Send Summary Email (Script Placeholder)">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Cfg">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="in_Config" />
+        </InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_Subject">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="EmailSubject" />
+        </InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_Html">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="HtmlBody" />
+        </InArgument>
+      </ui:InvokeCode.Arguments>
+      <ui:InvokeCode.Code>
+        ' ── REPLACE WITH UIPATH SendExchangeMail ACTIVITY ────────────
+        ' In Studio, use:
+        '   SendExchangeMail activity (UiPath.Mail.Activities)
+        '     To         = in_Cfg("NotificationTo")
+        '     Subject    = in_Subject
+        '     Body       = in_Html
+        '     IsBodyHtml = True
+        '     MailServer = in_Cfg("ExchangeServer")
+        ' ─────────────────────────────────────────────────────────────
+
+        Console.WriteLine("SUMMARY_EMAIL :: [Placeholder] Sending to: " &amp; in_Cfg("NotificationTo"))
+        Console.WriteLine("SUMMARY_EMAIL :: Subject: " &amp; in_Subject)
+        Console.WriteLine("SUMMARY_EMAIL :: Body length: " &amp; in_Html.Length.ToString() &amp; " chars")
+      </ui:InvokeCode.Code>
+    </ui:InvokeCode>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Summary Email Sent">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;SUMMARY_EMAIL :: Summary email sent to '&quot; &amp; in_Config(&quot;NotificationTo&quot;) &amp; &quot;' | Subject: &quot; &amp; EmailSubject" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+  </Sequence>
+</Activity>

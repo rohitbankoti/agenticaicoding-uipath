@@ -1,0 +1,78 @@
+Windows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Install the latest PowerShell for new features and improvements! https://aka.ms/PSWindows
+
+Warning: PowerShell detected that you might be using a screen reader and has disabled PSReadLine for compatibility purposes. If you want to re-enable it, run 'Import-Module PSReadLine'.
+
+PS C:\WINDOWS\system32> npm -g install @uipath/cli
+npm : File C:\Program Files\nodejs\npm.ps1 cannot be loaded because running scripts is disabled on this system. For
+more information, see about_Execution_Policies at https:/go.microsoft.com/fwlink/?LinkID=135170.
+At line:1 char:1
++ npm -g install @uipath/cli
++ ~~~
+    + CategoryInfo          : SecurityError: (:) [], PSSecurityException
+    + FullyQualifiedErrorId : UnauthorizedAccess
+PS C:\WINDOWS\system32> Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+PS C:\WINDOWS\system32> npm -g install @uipath/cli
+
+changed 1 package in 2m
+PS C:\WINDOWS\system32> uip --version
+1.1.0
+PS C:\WINDOWS\system32> ui
+ui : The term 'ui' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the
+spelling of the name, or if a path was included, verify that the path is correct and try again.
+At line:1 char:1
++ ui
++ ~~
+    + CategoryInfo          : ObjectNotFound: (ui:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS C:\WINDOWS\system32> uip login
+{
+  "Result": "Success",
+  "Code": "Authenticated",
+  "Data": {
+    "UIPATH_URL": "https://cloud.uipath.com",
+    "UIPATH_ORGANIZATION_ID": "aba60ceb-08dc-49f3-ae5a-3ce5f9902ecc",
+    "UIPATH_ORGANIZATION_NAME": "mirvacgroup",
+    "UIPATH_TENANT_NAME": "Mirvac",
+    "UIPATH_TENANT_ID": "317f75e2-fd4a-4fb3-af3a-8e2e7c4b277c"
+  }
+}
+PS C:\WINDOWS\system32> uip skills install
+√ Select agents to install skills for Claude Code (Plugin)
+{
+  "Result": "Success",
+  "Code": "SkillsInstall",
+  "Data": {
+    "RootDir": "C:\\Users\\sonal",
+    "Skills": [
+      "uipath-admin",
+      "uipath-agents",
+      "uipath-api-workflow",
+      "uipath-coded-apps",
+      "uipath-data-fabric",
+      "uipath-feedback",
+      "uipath-governance",
+      "uipath-human-in-the-loop",
+      "uipath-ixp",
+      "uipath-maestro-bpmn",
+      "uipath-maestro-case",
+      "uipath-maestro-flow",
+      "uipath-planner",
+      "uipath-platform",
+      "uipath-review",
+      "uipath-rpa",
+      "uipath-solution",
+      "uipath-tasks",
+      "uipath-test",
+      "uipath-troubleshoot"
+    ],
+    "Agents": [
+      "claude"
+    ],
+    "Installed": 20
+  }
+}
+PS C:\WINDOWS\system32>

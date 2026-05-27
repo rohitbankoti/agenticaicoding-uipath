@@ -1,0 +1,73 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Workflows_GetAndQueueEmails" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Data;assembly=System.Data.Common" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_Config" Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="out_ErrorDataTable" Type="OutArgument(sd:DataTable)" />
+  </x:Members>
+  <sap2010:WorkflowViewState.IdRef>ActivityBuilder_1</sap2010:WorkflowViewState.IdRef>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>GlobalConstantsNamespace</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Data</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Text.RegularExpressions</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>System.Activities</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Runtime.Serialization</x:String>
+      <x:String>System.Activities.Statements</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+      <AssemblyReference>System.Data.Common</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Text.RegularExpressions</AssemblyReference>
+      <AssemblyReference>UiPath.Mail.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Studio.Constants</AssemblyReference>
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Workflow</AssemblyReference>
+      <AssemblyReference>System.Collections.NonGeneric</AssemblyReference>
+      <AssemblyReference>System.Private.ServiceModel</AssemblyReference>
+      <AssemblyReference>System.Private.DataContractSerialization</AssemblyReference>
+      <AssemblyReference>System.Runtime.Serialization.Formatters</AssemblyReference>
+      <AssemblyReference>System.Runtime.Serialization.Primitives</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="Get and Queue Emails" sap:VirtualizedContainerService.HintSize="725,618" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="ExchangeUsername" />
+      <Variable x:TypeArguments="x:String" Name="ExchangePassword" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="EmailsFound" />
+      <Variable x:TypeArguments="x:Int32" Default="0" Name="QueuedCount" />
+      <Variable x:TypeArguments="sd:DataTable" Name="errorDt" />
+    </Sequence.Variables>
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <ui:LogMessage DisplayName="Log – Get and Queue Emails Started" sap:VirtualizedContainerService.HintSize="416,175" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;GET_EMAILS :: Fetching emails from mailbox: &quot; &amp; in_Config(&quot;MailboxAddress&quot;)]" />
+    <ui:InvokeCode ContinueOnError="{x:Null}" Code="' ────────────────────────────────────────────────────────── ' Exchange Web Services (EWS) – fetch matching emails. ' Requires Microsoft.Exchange.WebServices NuGet package OR ' replace this block with UiPath Mail Activities: ' GetExchangeMailMessages activity (UiPath.Mail.Activities) ' ' The code below shows the LOGIC – swap the EWS calls with ' the UiPath GetExchangeMailMessages activity in Studio if ' preferred (configure MailServer, Credentials, MailFolder, ' Filter, OnlyUnreadMessages = True). ' ────────────────────────────────────────────────────────── Dim subjectKeyword As String = in_Cfg(&quot;EmailSubjectKeyword&quot;) Dim queueName As String = in_Cfg(&quot;QueueName&quot;) Dim mailbox As String = in_Cfg(&quot;MailboxAddress&quot;) Dim formPattern As New System.Text.RegularExpressions.Regex( &quot;TEST\s*-\s*Hiring\s+Request\s+Form\s+(\d+)&quot;, System.Text.RegularExpressions.RegexOptions.IgnoreCase) ' ── Placeholder: replace with actual Exchange/Graph API call ── ' In production use one of: ' (A) UiPath.Mail.Activities – GetExchangeMailMessages activity ' (B) Microsoft Graph API – GET /users/{mailbox}/messages ' with $filter=contains(subject,'TEST - Hiring Request Form') ' ' For demonstration, we create a mock list of email objects. ' Remove this mock section and replace with real mail retrieval. ' ── TODO: Replace with real mail retrieval ─────────────────── Dim emailSubjects As New List(Of String)() From { &quot;TEST - Hiring Request Form 53 Senior Developer&quot;, &quot;TEST - Hiring Request Form 54 Project Manager&quot; } Dim emailFroms As New List(Of String)() From { &quot;recruiter@mirvac.com&quot;, &quot;hr.manager@mirvac.com&quot; } ' ───────────────────────────────────────────────────────────── out_EmailsFound = emailSubjects.Count For i As Integer = 0 To emailSubjects.Count - 1 Dim subject As String = emailSubjects(i) Dim fromAddr As String = emailFroms(i) ' Extract Form ID from subject Dim m As System.Text.RegularExpressions.Match = formPattern.Match(subject) If Not m.Success Then Console.WriteLine(&quot;WARN: Could not extract Form ID from subject: &quot; &amp; subject) Continue For End If Dim formId As String = m.Groups(1).Value ' Build queue item specific content Dim specificContent As New Dictionary(Of String, Object)() specificContent(&quot;EmailSubject&quot;) = subject specificContent(&quot;EmailFrom&quot;) = fromAddr specificContent(&quot;EmailReceivedDate&quot;) = DateTime.Now.ToString(&quot;yyyy-MM-dd HH:mm:ss&quot;) ' ── TODO: Replace with UiPath AddQueueItem activity ────── ' In the XAML designer, use the AddQueueItem activity: ' QueueName = in_Cfg(&quot;QueueName&quot;) ' Reference = formId ' ItemInformation = specificContent ' ───────────────────────────────────────────────────────── Console.WriteLine(&quot;QUEUE: Adding item for Form ID=&quot; &amp; formId &amp; &quot; to queue '&quot; &amp; queueName &amp; &quot;'&quot;) out_QueuedCount += 1 Next" DisplayName="Fetch Matching Emails and Create Queue Items" sap:VirtualizedContainerService.HintSize="416,197" sap2010:WorkflowViewState.IdRef="InvokeCode_2">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Cfg">[in_Config]</InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_User">[ExchangeUsername]</InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_Pass">[ExchangePassword]</InArgument>
+        <OutArgument x:TypeArguments="x:Int32" x:Key="out_EmailsFound">[EmailsFound]</OutArgument>
+        <OutArgument x:TypeArguments="x:Int32" x:Key="out_QueuedCount">[QueuedCount]</OutArgument>
+      </ui:InvokeCode.Arguments>
+    </ui:InvokeCode>
+    <Assign x:TypeArguments="sd:DataTable" DisplayName="Return out_ErrorDataTable" sap:VirtualizedContainerService.HintSize="416,57" sap2010:WorkflowViewState.IdRef="Assign`1_1" To="[out_ErrorDataTable]" Value="[errorDt]" />
+    <ui:LogMessage DisplayName="Log – Get and Queue Complete" sap:VirtualizedContainerService.HintSize="416,166" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;GET_EMAILS :: Emails found: &quot; &amp; EmailsFound.ToString() &amp; &quot; | Queued: &quot; &amp; QueuedCount.ToString()]" />
+  </Sequence>
+</Activity>

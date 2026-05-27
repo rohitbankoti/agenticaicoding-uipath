@@ -1,0 +1,197 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Framework_Process"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib"
+  xmlns:uip="clr-namespace:UiPath.Core;assembly=UiPath.System.Activities">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Framework\Process.xaml
+    ─────────────────────────────────────────────────────────────
+    Per-transaction business logic orchestrator.
+
+    Sequence:
+      1. Extract Form ID from queue item reference (already stored)
+      2. Search SharePoint list for that Form ID
+         ↳ If NOT found → throw BusinessRuleException (email has no
+           matching SP record; item is marked business-failed)
+      3. Move email to Processed folder in mailbox
+      4. Log all extracted data (FormId, Requestor, Approver)
+
+    A BusinessRuleException is returned via out_BusinessException
+    so the caller (Main) can record it without stopping other items.
+    System exceptions propagate naturally to the caller's TryCatch.
+  -->
+
+  <x:Members>
+    <x:Property Name="in_Config"
+                Type="InArgument(scg:Dictionary(x:String, x:String))" />
+    <x:Property Name="in_TransactionItem"
+                Type="InArgument(ui:QueueItem)" />
+    <x:Property Name="out_BusinessException"
+                Type="OutArgument(s:Exception)" />
+  </x:Members>
+
+  <Sequence DisplayName="Process">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="FormId" />
+      <Variable x:TypeArguments="x:String" Name="EmailSubject" />
+      <Variable x:TypeArguments="x:String" Name="EmailFrom" />
+      <Variable x:TypeArguments="x:String" Name="Requestor" />
+      <Variable x:TypeArguments="x:String" Name="Approver" />
+      <Variable x:TypeArguments="x:Boolean" Name="SpRecordFound" Default="False" />
+    </Sequence.Variables>
+
+    <!-- ── Step 1: Retrieve stored data from queue item ── -->
+    <ui:InvokeCode DisplayName="Extract Data from Queue Item">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="ui:QueueItem" x:Key="in_Item">
+          <VisualBasicValue x:TypeArguments="ui:QueueItem" ExpressionText="in_TransactionItem" />
+        </InArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_FormId">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="FormId" />
+        </OutArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_EmailSubject">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="EmailSubject" />
+        </OutArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_EmailFrom">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="EmailFrom" />
+        </OutArgument>
+      </ui:InvokeCode.Arguments>
+      <ui:InvokeCode.Code>
+        ' Form ID is stored as the queue item Reference
+        out_FormId = in_Item.Reference
+
+        ' Email metadata stored in SpecificContent during GetAndQueueEmails
+        If in_Item.SpecificContent IsNot Nothing Then
+          If in_Item.SpecificContent.ContainsKey("EmailSubject") Then
+            out_EmailSubject = CStr(in_Item.SpecificContent("EmailSubject"))
+          End If
+          If in_Item.SpecificContent.ContainsKey("EmailFrom") Then
+            out_EmailFrom = CStr(in_Item.SpecificContent("EmailFrom"))
+          End If
+        End If
+      </ui:InvokeCode.Code>
+    </ui:InvokeCode>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Processing Form ID">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;PROCESS :: Form ID=&quot; &amp; FormId &amp; &quot; | Subject=&quot; &amp; EmailSubject &amp; &quot; | From=&quot; &amp; EmailFrom" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+    <!-- ── Step 2: Search SharePoint list for the Form ID ── -->
+    <ui:InvokeWorkflowFile DisplayName="Workflows – Search SharePoint"
+                           WorkflowFileName="Workflows\SearchSharePoint.xaml">
+      <ui:InvokeWorkflowFile.Arguments>
+        <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">
+          <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="in_Config" />
+        </InArgument>
+        <InArgument x:TypeArguments="x:String" x:Key="in_FormId">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="FormId" />
+        </InArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_Requestor">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="Requestor" />
+        </OutArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_Approver">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="Approver" />
+        </OutArgument>
+        <OutArgument x:TypeArguments="x:Boolean" x:Key="out_Found">
+          <VisualBasicReference x:TypeArguments="x:Boolean" ExpressionText="SpRecordFound" />
+        </OutArgument>
+      </ui:InvokeWorkflowFile.Arguments>
+    </ui:InvokeWorkflowFile>
+
+    <!-- ── Step 3: Evaluate SharePoint result ── -->
+    <If DisplayName="If – SP Record Found?">
+      <If.Condition>
+        <InArgument x:TypeArguments="x:Boolean">
+          <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="SpRecordFound" />
+        </InArgument>
+      </If.Condition>
+      <If.Then>
+        <Sequence DisplayName="Then – Record Found, Move Email">
+          <ui:LogMessage Level="Info" DisplayName="Log – SP Record Found">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;PROCESS :: SharePoint record found. Form ID=&quot; &amp; FormId &amp; &quot; | Requestor=&quot; &amp; Requestor &amp; &quot; | Approver=&quot; &amp; Approver" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+
+          <!-- Move processed email to 'Processed' folder -->
+          <ui:InvokeWorkflowFile DisplayName="Workflows – Move Email to Processed"
+                                 WorkflowFileName="Workflows\MoveEmailToProcessed.xaml">
+            <ui:InvokeWorkflowFile.Arguments>
+              <InArgument x:TypeArguments="scg:Dictionary(x:String, x:String)" x:Key="in_Config">
+                <VisualBasicValue x:TypeArguments="scg:Dictionary(x:String, x:String)" ExpressionText="in_Config" />
+              </InArgument>
+              <InArgument x:TypeArguments="x:String" x:Key="in_EmailSubject">
+                <VisualBasicValue x:TypeArguments="x:String" ExpressionText="EmailSubject" />
+              </InArgument>
+              <InArgument x:TypeArguments="x:String" x:Key="in_FormId">
+                <VisualBasicValue x:TypeArguments="x:String" ExpressionText="FormId" />
+              </InArgument>
+            </ui:InvokeWorkflowFile.Arguments>
+          </ui:InvokeWorkflowFile>
+
+          <ui:LogMessage Level="Info" DisplayName="Log – Process Complete for Form">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;PROCESS :: Form ID &quot; &amp; FormId &amp; &quot; processed successfully and email moved to Processed folder.&quot;" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Else – SP Record Not Found (Business Exception)">
+          <ui:LogMessage Level="Warn" DisplayName="Log – SP Record Not Found">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;PROCESS :: Form ID &quot; &amp; FormId &amp; &quot; not found in SharePoint list '&quot; &amp; in_Config(&quot;SharePointListName&quot;) &amp; &quot;'. Raising BusinessRuleException.&quot;" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+          <!-- Return BusinessRuleException to caller – does NOT stop remaining items -->
+          <Assign x:TypeArguments="s:Exception" DisplayName="Set out_BusinessException">
+            <Assign.To>
+              <OutArgument x:TypeArguments="s:Exception">
+                <VisualBasicReference x:TypeArguments="s:Exception" ExpressionText="out_BusinessException" />
+              </OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="s:Exception">
+                <VisualBasicValue x:TypeArguments="s:Exception" ExpressionText="New UiPath.Core.BusinessRuleException(&quot;Form ID &quot; &amp; FormId &amp; &quot; was not found in SharePoint list '&quot; &amp; in_Config(&quot;SharePointListName&quot;) &amp; &quot;'. Email subject: &quot; &amp; EmailSubject)" />
+              </InArgument>
+            </Assign.Value>
+          </Assign>
+        </Sequence>
+      </If.Else>
+    </If>
+
+  </Sequence>
+</Activity>

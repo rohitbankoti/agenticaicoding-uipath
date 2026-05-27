@@ -1,0 +1,144 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Workflows_ExtractFormId"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib">
+
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System</x:String>
+      <x:String>System.Text.RegularExpressions</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System.Text.RegularExpressions</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <!--
+    Workflows\ExtractFormId.xaml
+    ─────────────────────────────────────────────────────────────
+    Extracts the numeric Form ID from the email subject.
+
+    Expected subject pattern:
+      "TEST - Hiring Request Form <NUMBER> <PositionTitle>"
+    Example:
+      "TEST - Hiring Request Form 53 Senior Developer"
+      → out_FormId = "53"
+
+    Throws ArgumentException if no Form ID is found so the
+    calling process treats it as a business-rule error.
+  -->
+
+  <x:Members>
+    <x:Property Name="in_EmailSubject" Type="InArgument(x:String)" />
+    <x:Property Name="out_FormId"      Type="OutArgument(x:String)" />
+  </x:Members>
+
+  <Sequence DisplayName="Extract Form ID from Subject">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="extractedId" />
+      <Variable x:TypeArguments="x:Boolean" Name="matchFound" Default="False" />
+    </Sequence.Variables>
+
+    <ui:LogMessage Level="Info" DisplayName="Log – Extracting Form ID">
+      <ui:LogMessage.Message>
+        <InArgument x:TypeArguments="x:Object">
+          <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;EXTRACT_FORMID :: Subject: &quot; &amp; in_EmailSubject" />
+        </InArgument>
+      </ui:LogMessage.Message>
+    </ui:LogMessage>
+
+    <!-- Regex extraction via InvokeCode -->
+    <ui:InvokeCode DisplayName="Regex – Extract Form ID">
+      <ui:InvokeCode.Arguments>
+        <InArgument x:TypeArguments="x:String" x:Key="in_Subject">
+          <VisualBasicValue x:TypeArguments="x:String" ExpressionText="in_EmailSubject" />
+        </InArgument>
+        <OutArgument x:TypeArguments="x:String" x:Key="out_Id">
+          <VisualBasicReference x:TypeArguments="x:String" ExpressionText="extractedId" />
+        </OutArgument>
+        <OutArgument x:TypeArguments="x:Boolean" x:Key="out_Found">
+          <VisualBasicReference x:TypeArguments="x:Boolean" ExpressionText="matchFound" />
+        </OutArgument>
+      </ui:InvokeCode.Arguments>
+      <ui:InvokeCode.Code>
+        ' Pattern: "TEST - Hiring Request Form &lt;digits&gt; &lt;anything&gt;"
+        ' Captures the numeric Form ID (one or more digits after "Form ")
+        Dim pattern As String = "TEST\s*-\s*Hiring\s+Request\s+Form\s+(\d+)"
+        Dim m As System.Text.RegularExpressions.Match =
+            System.Text.RegularExpressions.Regex.Match(
+                in_Subject,
+                pattern,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        If m.Success Then
+            out_Id    = m.Groups(1).Value.Trim()
+            out_Found = True
+        Else
+            out_Id    = String.Empty
+            out_Found = False
+        End If
+      </ui:InvokeCode.Code>
+    </ui:InvokeCode>
+
+    <!-- Guard: throw if no match -->
+    <If DisplayName="If – Form ID Extracted?">
+      <If.Condition>
+        <InArgument x:TypeArguments="x:Boolean">
+          <VisualBasicValue x:TypeArguments="x:Boolean" ExpressionText="matchFound" />
+        </InArgument>
+      </If.Condition>
+      <If.Then>
+        <Sequence DisplayName="Then – Return Form ID">
+          <Assign x:TypeArguments="x:String" DisplayName="Set out_FormId">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">
+                <VisualBasicReference x:TypeArguments="x:String" ExpressionText="out_FormId" />
+              </OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">
+                <VisualBasicValue x:TypeArguments="x:String" ExpressionText="extractedId" />
+              </InArgument>
+            </Assign.Value>
+          </Assign>
+          <ui:LogMessage Level="Info" DisplayName="Log – Form ID Extracted">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;EXTRACT_FORMID :: Extracted Form ID: &quot; &amp; extractedId" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Else – Throw Business Exception">
+          <ui:LogMessage Level="Warn" DisplayName="Log – Form ID Not Found in Subject">
+            <ui:LogMessage.Message>
+              <InArgument x:TypeArguments="x:Object">
+                <VisualBasicValue x:TypeArguments="x:Object" ExpressionText="&quot;EXTRACT_FORMID :: Could not extract Form ID from subject: &quot; &amp; in_EmailSubject" />
+              </InArgument>
+            </ui:LogMessage.Message>
+          </ui:LogMessage>
+          <Throw DisplayName="Throw – No Form ID in Subject">
+            <Throw.Exception>
+              <InArgument x:TypeArguments="s:Exception">
+                <VisualBasicValue x:TypeArguments="s:Exception" ExpressionText="New UiPath.Core.BusinessRuleException(&quot;Email subject does not contain a valid Form ID. Subject: &quot; &amp; in_EmailSubject)" />
+              </InArgument>
+            </Throw.Exception>
+          </Throw>
+        </Sequence>
+      </If.Else>
+    </If>
+
+  </Sequence>
+</Activity>
